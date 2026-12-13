@@ -77,10 +77,23 @@ class Cdp {
   }
 }
 
-async function saveShot(cdp, file) {
-  const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+async function saveShot(cdp, file, fullPage = false) {
+  const shot = await cdp.send("Page.captureScreenshot", {
+    format: "png",
+    captureBeyondViewport: fullPage,
+  });
   const fs = await import("node:fs");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
+  if (file.startsWith("/tmp/cleaning-")) {
+    try {
+      const dir = "/opt/cursor/artifacts";
+      fs.mkdirSync(dir, { recursive: true });
+      fs.copyFileSync(file, path.join(dir, path.basename(file)));
+    } catch {
+      // The artifact directory is only required for the agent run.
+    }
+  }
 }
 
 async function evaluate(cdp, expression) {
@@ -229,8 +242,9 @@ async function main() {
     const checked = await evaluate(cdp, `(() => {
       const boxes = [...document.querySelectorAll("#tasks-root input[type=checkbox]")];
       const heater = boxes.find((box) => (box.getAttribute("data-task-text") || "").includes("Turn off air conditioners"));
-      const label = heater ? document.querySelector("label[for='" + heater.id + "']") : null;
       heater.click();
+      const live = document.getElementById(heater.id);
+      const label = live ? document.querySelector("label[for='" + live.id + "']") : null;
       const visible = label ? label.querySelector(".task-text").innerText : "";
       const stateEl = label ? label.querySelector(".task-state") : null;
       const noteEl = label ? label.querySelector(".visually-hidden:not(.task-state)") : null;
@@ -353,7 +367,72 @@ async function main() {
     );
     assertCheck("phone questions stack the answers", phoneQuestions.stacked === "column", phoneQuestions.stacked);
 
-    await evaluate(cdp, `document.getElementById("tab-checklist").click()`);
+    const phoneTop = await evaluate(cdp, `(() => {
+      const notice = document.getElementById("safety-notice");
+      const rolesTab = document.getElementById("tab-roles");
+      const button = document.getElementById("show-checklist");
+      const question = document.querySelector("#question-10-text");
+      const tasks = document.getElementById("tasks-root").innerText;
+      return {
+        notice: notice ? notice.textContent : "",
+        rolesHidden: !!(rolesTab && rolesTab.hidden),
+        roleLabels: document.querySelectorAll("#tasks-root .task-role").length,
+        nickVisible: document.getElementById("tasks-root").innerText.includes("Nick"),
+        question: question ? question.textContent : "",
+        litterHidden: !tasks.includes("Clean litterbox"),
+        button: button ? button.textContent : "",
+        scrollY: window.scrollY
+      };
+    })()`);
+    assertCheck("cleaning has no alarm banner", phoneTop.notice === "", phoneTop.notice);
+    assertCheck("single role hides the Roles tab", phoneTop.rolesHidden, JSON.stringify(phoneTop));
+    assertCheck("single role hides the role name", phoneTop.roleLabels === 0 && !phoneTop.nickVisible, JSON.stringify(phoneTop));
+    assertCheck(
+      "litterbox question asks if it needs cleaning",
+      phoneTop.question === "Does the litterbox need cleaning?" && phoneTop.litterHidden,
+      JSON.stringify(phoneTop)
+    );
+    assertCheck("show my checklist button", phoneTop.button === "Show my checklist", phoneTop.button);
+    assertCheck("questions start at the top", phoneTop.scrollY < 2, String(phoneTop.scrollY));
+    await saveShot(cdp, "/tmp/cleaning-questions-top.png");
+
+    const phoneButton = await evaluate(cdp, `(() => {
+      const button = document.getElementById("show-checklist");
+      button.scrollIntoView({ block: "center" });
+      const buttonBox = button.getBoundingClientRect();
+      const formBox = document.getElementById("question-form").getBoundingClientRect();
+      const tabs = document.querySelector(".tablist").getBoundingClientRect();
+      const doc = document.documentElement;
+      return {
+        buttonTop: buttonBox.top,
+        buttonBottom: buttonBox.bottom,
+        buttonWidth: buttonBox.width,
+        formWidth: formBox.width,
+        tabsTop: tabs.top,
+        tabsHeight: tabs.height,
+        innerHeight: window.innerHeight,
+        overflow: doc.scrollWidth - doc.clientWidth
+      };
+    })()`);
+    assertCheck(
+      "show my checklist is full width",
+      Math.abs(phoneButton.buttonWidth - phoneButton.formWidth) <= 2 && phoneButton.buttonWidth > 280,
+      JSON.stringify(phoneButton)
+    );
+    assertCheck(
+      "tab bar stays on screen while questions scroll",
+      phoneButton.tabsTop <= 1 && phoneButton.tabsHeight >= 44,
+      JSON.stringify(phoneButton)
+    );
+    assertCheck(
+      "show my checklist button is on screen",
+      phoneButton.buttonTop >= 0 && phoneButton.buttonBottom <= phoneButton.innerHeight + 1,
+      JSON.stringify(phoneButton)
+    );
+    assertCheck("scrolled questions stay on screen", phoneButton.overflow <= 1, JSON.stringify(phoneButton));
+    await saveShot(cdp, "/tmp/cleaning-show-checklist.png");
+
+    await evaluate(cdp, `window.scrollTo(0, 0); document.getElementById("tab-checklist").click()`);
     await sleep(50);
     const phoneChecklist = await evaluate(cdp, `(() => {
       const doc = document.documentElement;
@@ -388,6 +467,178 @@ async function main() {
       "phone checklist stays on screen",
       phoneChecklist.overflow <= 1 && phoneChecklist.maxRight <= phoneChecklist.clientWidth + 1,
       JSON.stringify(phoneChecklist)
+    );
+
+    const continued = await evaluate(cdp, `(() => {
+      document.getElementById("tab-questions").click();
+      const button = document.getElementById("show-checklist");
+      button.scrollIntoView({ block: "end" });
+      const before = window.scrollY;
+      button.click();
+      return {
+        before,
+        scrollY: window.scrollY,
+        hidden: document.getElementById("panel-checklist").hidden,
+        selected: document.getElementById("tab-checklist").getAttribute("aria-selected"),
+        questionsHidden: document.getElementById("panel-questions").hidden
+      };
+    })()`);
+    assertCheck("show my checklist leaves the questions", continued.before > 400, String(continued.before));
+    assertCheck(
+      "show my checklist opens the checklist at the top",
+      continued.hidden === false &&
+        continued.questionsHidden === true &&
+        continued.selected === "true" &&
+        continued.scrollY < 2,
+      JSON.stringify(continued)
+    );
+
+    const progress = await evaluate(cdp, `(() => {
+      document.querySelector("[data-testid='answer-10-yes']").click();
+      const before = [...document.querySelectorAll("#tasks-root li")].map((row) => row.getAttribute("data-task-index"));
+      const first = before[0];
+      const second = before[1];
+      document.getElementById("task-" + first).click();
+      document.getElementById("task-" + second).click();
+      const after = [...document.querySelectorAll("#tasks-root li")].map((row) => row.getAttribute("data-task-index"));
+      const checked = [...document.querySelectorAll("#tasks-root input:checked")].map((box) => box.getAttribute("data-task-index"));
+      const total = document.querySelectorAll("#tasks-root input[type=checkbox]").length;
+      document.getElementById("task-" + first).click();
+      const unchecked = [...document.querySelectorAll("#tasks-root li")].map((row) => row.getAttribute("data-task-index"));
+      document.getElementById("task-" + first).click();
+      const restored = [...document.querySelectorAll("#tasks-root li")].map((row) => row.getAttribute("data-task-index"));
+      const count = document.getElementById("done-count").textContent;
+      const doc = document.documentElement;
+      return {
+        litter: document.getElementById("tasks-root").innerText.includes("Clean litterbox"),
+        before,
+        after,
+        checked,
+        unchecked,
+        restored,
+        first,
+        second,
+        count,
+        total,
+        done: document.querySelectorAll("#tasks-root input:checked").length,
+        overflow: doc.scrollWidth - doc.clientWidth,
+        countTop: document.getElementById("done-count").getBoundingClientRect().top
+      };
+    })()`);
+    assertCheck("yes adds clean litterbox", progress.litter, "Clean litterbox missing");
+    assertCheck(
+      "checked items move to the bottom of the group",
+      progress.after.slice(-2).join(",") === progress.first + "," + progress.second &&
+        progress.checked.join(",") === progress.first + "," + progress.second,
+      JSON.stringify(progress)
+    );
+    assertCheck(
+      "unchecking returns the item to its original place",
+      progress.unchecked[0] === progress.first && progress.unchecked.at(-1) === progress.second,
+      JSON.stringify(progress)
+    );
+    assertCheck(
+      "checking again sinks the item",
+      progress.restored.slice(-2).join(",") === progress.first + "," + progress.second,
+      JSON.stringify(progress)
+    );
+    assertCheck(
+      "done count matches checked items",
+      progress.count === progress.done + " of " + progress.total + " done" && progress.done === 2,
+      JSON.stringify(progress)
+    );
+    assertCheck("checklist progress stays on screen", progress.overflow <= 1, JSON.stringify(progress));
+    await evaluate(cdp, `window.scrollTo(0, 0)`);
+    await saveShot(cdp, "/tmp/cleaning-checklist-progress.png", true);
+
+    const plainLoaded = cdp.wait("Page.loadEventFired");
+    await cdp.send("Page.navigate", {
+      url: `http://127.0.0.1:${port}/examples/cleaning-checklist/checklist.html`,
+    });
+    await plainLoaded;
+    await sleep(150);
+    const restored = await evaluate(cdp, `(() => {
+      document.getElementById("show-checklist").click();
+      const checked = [...document.querySelectorAll("#tasks-root input:checked")].map((box) => box.getAttribute("data-task-text"));
+      return {
+        searchAtLoad: document.body.dataset.restoredSearch || "",
+        litterYes: document.getElementById("question-10-yes").checked,
+        litterTask: document.getElementById("tasks-root").innerText.includes("Clean litterbox"),
+        count: document.getElementById("done-count").textContent,
+        checked,
+        hidden: document.getElementById("panel-checklist").hidden,
+        storageKey: Object.keys(localStorage).find((key) => key.indexOf("checklist-progress:") === 0) || ""
+      };
+    })()`);
+    assertCheck("plain URL restores the litterbox answer", restored.litterYes && restored.litterTask, JSON.stringify(restored));
+    assertCheck(
+      "plain URL restores checked tasks",
+      restored.checked.length === 2 && restored.count.startsWith("2 of "),
+      JSON.stringify(restored)
+    );
+    assertCheck("progress is stored for this page", restored.storageKey.includes("cleaning-checklist"), restored.storageKey);
+    assertCheck("restored checklist is visible", restored.hidden === false, JSON.stringify(restored));
+    await saveShot(cdp, "/tmp/cleaning-restored-progress.png", true);
+
+    const overrideLoaded = cdp.wait("Page.loadEventFired");
+    const overrideAnswers = encodeURIComponent(JSON.stringify({ 10: false }));
+    await cdp.send("Page.navigate", {
+      url: `http://127.0.0.1:${port}/examples/cleaning-checklist/checklist.html?answers=${overrideAnswers}`,
+    });
+    await overrideLoaded;
+    await sleep(100);
+    const override = await evaluate(cdp, `(() => {
+      return {
+        litterYes: document.getElementById("question-10-yes").checked,
+        litterTask: document.getElementById("tasks-root").innerText.includes("Clean litterbox"),
+        checked: document.querySelectorAll("#tasks-root input:checked").length,
+        count: document.getElementById("done-count").textContent
+      };
+    })()`);
+    assertCheck("URL answers override stored progress", override.litterYes === false && !override.litterTask, JSON.stringify(override));
+    assertCheck("URL without done clears stored checks", override.checked === 0 && override.count.startsWith("0 of "), JSON.stringify(override));
+
+    await cdp.send("Emulation.clearDeviceMetricsOverride");
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 1280,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    const desktopLoaded = cdp.wait("Page.loadEventFired");
+    await cdp.send("Page.navigate", {
+      url: `http://127.0.0.1:${port}/examples/cleaning-checklist/checklist.html`,
+    });
+    await desktopLoaded;
+    await sleep(100);
+    const desktopCleaning = await evaluate(cdp, `(() => {
+      const doc = document.documentElement;
+      const button = document.getElementById("show-checklist");
+      const buttonBox = button.getBoundingClientRect();
+      const formBox = document.getElementById("question-form").getBoundingClientRect();
+      const questionsOverflow = doc.scrollWidth - doc.clientWidth;
+      button.click();
+      return {
+        innerWidth: window.innerWidth,
+        overflow: Math.max(questionsOverflow, doc.scrollWidth - doc.clientWidth),
+        hidden: document.getElementById("panel-checklist").hidden,
+        count: document.getElementById("done-count").textContent,
+        buttonWidth: buttonBox.width,
+        formWidth: formBox.width,
+        bodyWidth: document.body.getBoundingClientRect().width
+      };
+    })()`);
+    assertCheck(
+      "desktop cleaning has no horizontal overflow",
+      desktopCleaning.innerWidth === 1280 && desktopCleaning.overflow <= 1,
+      JSON.stringify(desktopCleaning)
+    );
+    assertCheck(
+      "desktop show my checklist is full width",
+      Math.abs(desktopCleaning.buttonWidth - desktopCleaning.formWidth) <= 2 &&
+        desktopCleaning.hidden === false &&
+        desktopCleaning.bodyWidth <= 900,
+      JSON.stringify(desktopCleaning)
     );
 
     console.log("browser smoke passed");

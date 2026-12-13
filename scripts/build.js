@@ -9,11 +9,13 @@ const app = require("../lib/js/checklist.js");
 const ROOT = path.resolve(__dirname, "..");
 const TOKENS = [
   "___TITLE___",
+  "___SAFETY_HTML___",
   "___SUMMARY___",
   "___APPLICABLE_TEXT___",
   "___QUESTIONS_HTML___",
   "___TASKS_HTML___",
   "___ROLES_HTML___",
+  "___DONE_COUNT___",
   "___DATA_JSON___",
 ];
 
@@ -212,6 +214,19 @@ function escapeHtmlStatic(value) {
     .replace(/'/g, "&#x27;");
 }
 
+function safetyHtml(exampleName) {
+  if (exampleName === "cleaning-checklist") {
+    return "";
+  }
+  return (
+    '\n        <p id="safety-notice" role="note" data-testid="safety-notice">\n' +
+    "            Leave smoke and CO alarms on and plugged in.\n" +
+    "            Do not turn them off or unplug them.\n" +
+    "            A phone alarm is only a reminder on your phone.\n" +
+    "        </p>"
+  );
+}
+
 function renderStatic(title, questions, tasks) {
   const answers = app.defaultAnswers(questions);
   return {
@@ -220,6 +235,7 @@ function renderStatic(title, questions, tasks) {
     questionsHtml: app.renderQuestions(questions, answers),
     tasksHtml: app.renderTasks(tasks, answers, {}),
     rolesHtml: app.renderRoles(tasks, answers),
+    doneCount: app.doneCountText(tasks, answers, {}),
   };
 }
 
@@ -299,7 +315,7 @@ function buildAll(examplesDir, templatePath) {
     const name = path.basename(directory);
     const title = titleFromSlug(name);
     const rendered = renderStatic(title, questions, tasks);
-    const pieces = ["questionsHtml", "tasksHtml", "rolesHtml", "text", "summary"];
+    const pieces = ["questionsHtml", "tasksHtml", "rolesHtml", "text", "summary", "doneCount"];
     for (let piece = 0; piece < pieces.length; piece += 1) {
       if (rendered[pieces[piece]].indexOf("___") !== -1) {
         return [name + ": rendered " + pieces[piece] + " contains a template placeholder"];
@@ -307,11 +323,13 @@ function buildAll(examplesDir, templatePath) {
     }
     const page = fillTemplate(template, {
       "___TITLE___": escapeHtmlStatic(title),
+      "___SAFETY_HTML___": safetyHtml(name),
       "___SUMMARY___": escapeHtmlStatic(rendered.summary),
       "___APPLICABLE_TEXT___": escapeHtmlStatic(rendered.text),
       "___QUESTIONS_HTML___": rendered.questionsHtml,
       "___TASKS_HTML___": rendered.tasksHtml,
       "___ROLES_HTML___": rendered.rolesHtml,
+      "___DONE_COUNT___": escapeHtmlStatic(rendered.doneCount),
       "___DATA_JSON___": scriptJson({ title: title, questions: questions, tasks: tasks }),
     });
     writeText(path.join(directory, "checklist.html"), page);

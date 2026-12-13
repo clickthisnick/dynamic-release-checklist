@@ -8,7 +8,7 @@
     {"id": 3, "text": "Is there anything in the washing machine?", "description": "", "default": false},
     {"id": 4, "text": "Is there anything in the dryer?", "description": "", "default": false},
     {"id": 8, "text": "Are there any cardboard boxes out?", "description": "", "default": false},
-    {"id": 10, "text": "Is the litterbox clean?", "description": "", "default": false},
+    {"id": 10, "text": "Does the litterbox need cleaning?", "description": "", "default": false},
 
     // living room
     {"id": 5, "text": "Are there clothes in the living room?", "description": "", "default": false},
