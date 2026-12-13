@@ -12,12 +12,7 @@
 <body>
     <a class="skip-link" href="#panel-questions">Skip to questions</a>
     <header>
-        <h1>___TITLE___</h1>
-        <p id="safety-notice" role="note" data-testid="safety-notice">
-            Leave smoke and CO alarms on and plugged in.
-            Do not turn them off or unplug them.
-            A phone alarm is only a reminder on your phone.
-        </p>
+        <h1>___TITLE___</h1>___SAFETY_HTML___
     </header>
     <main id="main">
         <div id="status" role="status" aria-live="polite" data-testid="status"></div>
@@ -30,6 +25,7 @@
             <h2>Questions</h2>
             <form id="question-form" autocomplete="off">
                 <div id="questions-root">___QUESTIONS_HTML___</div>
+                <button type="button" id="show-checklist" data-testid="show-checklist">Show my checklist</button>
             </form>
         </div>
         <div id="panel-roles" role="tabpanel" hidden aria-labelledby="tab-roles" data-testid="panel-roles">
@@ -38,6 +34,7 @@
         </div>
         <div id="panel-checklist" role="tabpanel" hidden aria-labelledby="tab-checklist" data-testid="panel-checklist">
             <h2>Checklist</h2>
+            <p id="done-count" data-testid="done-count">___DONE_COUNT___</p>
             <div id="tasks-root">___TASKS_HTML___</div>
         </div>
         <details id="applicable">

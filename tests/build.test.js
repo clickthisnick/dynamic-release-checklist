@@ -32,7 +32,7 @@ test("duplicate question ids fail validation", () => {
   const errors = build.validate(
     "cleaning",
     [
-      { id: 10, text: "Is the litterbox clean?" },
+      { id: 10, text: "Does the litterbox need cleaning?" },
       { id: 10, text: "Does the sofa need vacuuming?" },
     ],
     [{ task: "Clean litterbox", questionsRequiredYes: [10] }]
@@ -119,6 +119,10 @@ test("real examples build a safe travel page", () => {
   const preStart = page.indexOf('id="applicable-checklist-text"');
   const pre = page.slice(preStart, page.indexOf("</pre>", preStart));
   assert.equal(page.includes("<title>Travel checklist</title>"), true);
+  assert.equal(page.includes('id="safety-notice"'), true);
+  assert.equal(page.includes('id="show-checklist"'), true);
+  assert.equal(page.includes("Show my checklist"), true);
+  assert.equal(page.includes('id="done-count"'), true);
   assert.equal(page.includes("Is this a business trip?"), true);
   assert.equal(pre.includes("Leave smoke and CO alarms on and plugged in."), true);
   assert.equal(pre.includes("Set a phone alarm to wake up"), true);
@@ -148,4 +152,22 @@ test("real examples build a safe travel page", () => {
   const committedRules = fs.readFileSync(path.join(ROOT, "examples", "travel-checklist", "checklist.txt"), "utf8");
   assert.equal(page, committed);
   assert.equal(rules, committedRules);
+  const cleaningPage = fs.readFileSync(path.join(dest, "cleaning-checklist", "checklist.html"), "utf8");
+  const cleaningRules = fs.readFileSync(path.join(dest, "cleaning-checklist", "checklist.txt"), "utf8");
+  assert.equal(cleaningPage.includes('id="safety-notice"'), false);
+  assert.equal(cleaningPage.includes("Does the litterbox need cleaning?"), true);
+  assert.equal(cleaningPage.includes("Is the litterbox clean?"), false);
+  assert.equal(cleaningPage.includes("Show my checklist"), true);
+  assert.equal(cleaningRules.includes("Does the litterbox need cleaning?"), true);
+  assert.equal(cleaningRules.includes("Is the litterbox clean?"), false);
+  const committedCleaning = fs.readFileSync(
+    path.join(ROOT, "examples", "cleaning-checklist", "checklist.html"),
+    "utf8"
+  );
+  const committedCleaningRules = fs.readFileSync(
+    path.join(ROOT, "examples", "cleaning-checklist", "checklist.txt"),
+    "utf8"
+  );
+  assert.equal(cleaningPage, committedCleaning);
+  assert.equal(cleaningRules, committedCleaningRules);
 });

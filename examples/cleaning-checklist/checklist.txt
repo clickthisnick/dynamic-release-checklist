@@ -22,7 +22,7 @@ Questions:
    Default answer: No
 8. Are there any cardboard boxes out?
    Default answer: No
-10. Is the litterbox clean?
+10. Does the litterbox need cleaning?
    Default answer: No
 5. Are there clothes in the living room?
    Default answer: No
@@ -198,7 +198,7 @@ Tasks:
    Role: Nick
    Recycle cardboard boxes
 
-33. Show if all of these answers are Yes: 10. Is the litterbox clean?
+33. Show if all of these answers are Yes: 10. Does the litterbox need cleaning?
    Section: Clean
    Role: Nick
    Clean litterbox

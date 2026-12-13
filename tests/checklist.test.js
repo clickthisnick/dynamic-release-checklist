@@ -1,6 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
 const app = require("../lib/js/checklist.js");
+const build = require("../scripts/build.js");
 
 const travelLike = {
   questions: [
@@ -160,6 +163,13 @@ test("question and task text cannot inject HTML", () => {
       role: "<b>Me</b>",
       type: "Day",
     },
+    {
+      questionsRequiredYes: [],
+      questionsAnyYes: [],
+      task: "Second",
+      role: "<i>You</i>",
+      type: "Day",
+    },
   ];
   const questionsHtml = app.renderQuestions(questions, { 1: false });
   const tasksHtml = app.renderTasks(tasks, { 1: false }, {});
@@ -168,6 +178,7 @@ test("question and task text cannot inject HTML", () => {
   assert.equal(tasksHtml.includes("<script>"), false);
   assert.match(tasksHtml, /&lt;\/script&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(tasksHtml, /class="task-role">&lt;b&gt;Me&lt;\/b&gt;<\/span>/);
+  assert.match(tasksHtml, /class="task-role">&lt;i&gt;You&lt;\/i&gt;<\/span>/);
 });
 
 test("summary counts hidden tasks", () => {
@@ -176,4 +187,117 @@ test("summary counts hidden tasks", () => {
     app.summaryText(travelLike.tasks, answers),
     "2 of 4 tasks apply. 2 tasks are hidden because their conditions are not met."
   );
+});
+
+function taskOrder(html) {
+  return [...html.matchAll(/<li data-task-index="(\d+)"/g)].map(function (match) {
+    return match[1];
+  });
+}
+
+test("done count and checked items move to the bottom of their group", () => {
+  const tasks = [
+    { task: "Alpha", type: "Room", role: "Nick" },
+    { task: "Beta", type: "Room", role: "Nick" },
+    { task: "Gamma", type: "Room", role: "Nick" },
+    { task: "Other", type: "Hall", role: "Nick" },
+  ];
+  assert.equal(app.doneCountText(tasks, {}, {}), "0 of 4 done");
+  assert.equal(app.doneCountText(tasks, {}, { 0: true, 2: true }), "2 of 4 done");
+  const html = app.renderTasks(tasks, {}, { 0: true });
+  assert.deepEqual(taskOrder(html), ["1", "2", "0", "3"]);
+  assert.equal(html.includes("task-role"), false);
+  assert.equal(html.includes("Nick"), false);
+  const unchecked = app.renderTasks(tasks, {}, {});
+  assert.deepEqual(taskOrder(unchecked), ["0", "1", "2", "3"]);
+  assert.equal(app.applicableRoleNames(tasks, {}).length, 1);
+  const shared = [
+    { task: "Dishes", type: "Kitchen", role: "Dad" },
+    { task: "Bags", type: "Kitchen", role: "Mom" },
+  ];
+  assert.equal(app.applicableRoleNames(shared, {}).length, 2);
+  assert.match(app.renderTasks(shared, {}, { 0: true }), /class="task-role">Dad<\/span>/);
+  assert.deepEqual(taskOrder(app.renderTasks(shared, {}, { 0: true })), ["1", "0"]);
+});
+
+test("plain URL restores stored answers and checked tasks", () => {
+  const questions = [{ id: 10, text: "Does the litterbox need cleaning?", default: false }];
+  const raw = app.serializeProgress(questions, { 10: true }, { 4: true, 1: false });
+  const stored = app.parseStoredProgress(raw);
+  assert.deepEqual(stored.done, { 4: true });
+  assert.notEqual(
+    app.progressStorageKey("/examples/cleaning-checklist/checklist.html"),
+    app.progressStorageKey("/examples/travel-checklist/checklist.html")
+  );
+  const selected = app.selectProgress(questions, new URLSearchParams(), stored);
+  assert.equal(selected.answers[10], true);
+  assert.equal(selected.done[4], true);
+  assert.equal(selected.done[1], undefined);
+  assert.deepEqual(selected.errors, []);
+  assert.equal(app.parseStoredProgress("not json"), null);
+});
+
+test("URL params take precedence over stored progress", () => {
+  const questions = [{ id: 10, text: "Does the litterbox need cleaning?", default: false }];
+  const stored = { answers: { 10: true }, done: { 4: true } };
+  const shared = new URLSearchParams();
+  shared.set("answers", JSON.stringify({ 10: false }));
+  const selected = app.selectProgress(questions, shared, stored);
+  assert.equal(selected.answers[10], false);
+  assert.deepEqual(selected.done, {});
+
+  const withDone = new URLSearchParams();
+  withDone.set("answers", JSON.stringify({ 10: true }));
+  withDone.set("done", "[2]");
+  const overridden = app.selectProgress(questions, withDone, stored);
+  assert.equal(overridden.answers[10], true);
+  assert.deepEqual(overridden.done, { 2: true });
+
+  const broken = new URLSearchParams();
+  broken.set("answers", "{nope");
+  const rejected = app.selectProgress(questions, broken, stored);
+  assert.equal(rejected.answers[10], false);
+  assert.deepEqual(rejected.done, {});
+  assert.equal(rejected.errors.length > 0, true);
+});
+
+test("cleaning litterbox task is added only when it needs cleaning", () => {
+  const root = path.resolve(__dirname, "..");
+  const questions = JSON.parse(
+    build.stripRelaxedJson(
+      fs.readFileSync(path.join(root, "examples/cleaning-checklist/questions.json"), "utf8")
+    )
+  );
+  const tasks = JSON.parse(
+    build.stripRelaxedJson(
+      fs.readFileSync(path.join(root, "examples/cleaning-checklist/tasks.json"), "utf8")
+    )
+  );
+  const question = questions.find(function (item) {
+    return item.id === 10;
+  });
+  assert.equal(question.text, "Does the litterbox need cleaning?");
+  const hidden = app.applicableTasks(tasks, app.defaultAnswers(questions)).map(function (item) {
+    return item.task.task;
+  });
+  assert.equal(hidden.includes("Clean litterbox"), false);
+  const shown = app
+    .applicableTasks(tasks, app.resolveAnswers(questions, { 10: true }))
+    .map(function (item) {
+      return item.task.task;
+    });
+  assert.equal(shown.includes("Clean litterbox"), true);
+});
+
+test("show my checklist button follows the questions", () => {
+  const template = fs.readFileSync(
+    path.join(__dirname, "../src/checklist.template.html"),
+    "utf8"
+  );
+  const buttonAt = template.indexOf('id="show-checklist"');
+  const questionsAt = template.indexOf('id="questions-root"');
+  const formEnd = template.indexOf("</form>");
+  assert.equal(buttonAt > questionsAt && buttonAt < formEnd, true);
+  assert.equal(template.includes(">Show my checklist<"), true);
+  assert.equal(template.includes('id="done-count"'), true);
 });
