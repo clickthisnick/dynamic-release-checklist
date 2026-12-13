@@ -172,6 +172,41 @@ async function main() {
     assertCheck("checklist panel hidden", initial.checklistHidden && initial.rolesHidden, JSON.stringify(initial));
     assertCheck("summary loaded", initial.pre.includes("Applicable items ("), initial.pre.slice(0, 180));
     assertCheck("corporate card hidden", !initial.corporate, initial.pre);
+
+    const desktopLayout = await evaluate(cdp, `(() => {
+      const doc = document.documentElement;
+      const label = document.querySelector(".answer-choices label");
+      const labelBox = label.getBoundingClientRect();
+      const bodyBox = document.body.getBoundingClientRect();
+      return {
+        htmlSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        bodySize: parseFloat(getComputedStyle(document.body).fontSize),
+        questionSize: parseFloat(getComputedStyle(document.querySelector(".question-text")).fontSize),
+        labelH: labelBox.height,
+        labelW: labelBox.width,
+        bodyWidth: bodyBox.width,
+        innerWidth: window.innerWidth,
+        overflow: doc.scrollWidth - doc.clientWidth
+      };
+    })()`);
+    assertCheck(
+      "desktop text is readable",
+      desktopLayout.htmlSize >= 16 && desktopLayout.bodySize >= 17 && desktopLayout.questionSize >= 17,
+      JSON.stringify(desktopLayout)
+    );
+    assertCheck(
+      "desktop answer tap target",
+      desktopLayout.labelH >= 44 && desktopLayout.labelW >= 44,
+      JSON.stringify(desktopLayout)
+    );
+    assertCheck("desktop has no horizontal overflow", desktopLayout.overflow <= 1, JSON.stringify(desktopLayout));
+    assertCheck(
+      "desktop stays a centered column",
+      desktopLayout.bodyWidth >= 640 &&
+        desktopLayout.bodyWidth <= 900 &&
+        desktopLayout.bodyWidth <= desktopLayout.innerWidth - 80,
+      JSON.stringify(desktopLayout)
+    );
     await saveShot(cdp, "/tmp/travel-default.png");
 
     await evaluate(cdp, `document.querySelector("[data-testid='answer-8-yes']").click()`);
@@ -253,6 +288,108 @@ async function main() {
     assertCheck("deep link answer", deep.houseYes, "question 8 was not yes");
 
     await saveShot(cdp, "/tmp/travel-checklist-deeplink.png");
+
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 393,
+      height: 852,
+      deviceScaleFactor: 3,
+      mobile: true,
+    });
+    const phoneLoaded = cdp.wait("Page.loadEventFired");
+    await cdp.send("Page.navigate", {
+      url: `http://127.0.0.1:${port}/examples/cleaning-checklist/checklist.html`,
+    });
+    await phoneLoaded;
+    await sleep(150);
+    const phoneQuestions = await evaluate(cdp, `(() => {
+      const doc = document.documentElement;
+      const text = document.querySelector(".question-text");
+      const labels = [...document.querySelectorAll("#panel-questions .answer-choices label")];
+      const boxes = labels.map((label) => {
+        const rect = label.getBoundingClientRect();
+        return { w: rect.width, h: rect.height, right: rect.right, left: rect.left };
+      });
+      return {
+        viewport: document.querySelector('meta[name="viewport"]').content,
+        htmlSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        bodySize: parseFloat(getComputedStyle(document.body).fontSize),
+        questionSize: parseFloat(getComputedStyle(text).fontSize),
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        overflow: doc.scrollWidth - doc.clientWidth,
+        clientWidth: doc.clientWidth,
+        questionCount: document.querySelectorAll(".question").length,
+        minLabelW: Math.min(...boxes.map((box) => box.w)),
+        minLabelH: Math.min(...boxes.map((box) => box.h)),
+        maxRight: Math.max(...boxes.map((box) => box.right)),
+        minLeft: Math.min(...boxes.map((box) => box.left)),
+        stacked: getComputedStyle(document.querySelector(".question")).flexDirection
+      };
+    })()`);
+    assertCheck("phone viewport meta", phoneQuestions.viewport.includes("width=device-width"), phoneQuestions.viewport);
+    assertCheck(
+      "phone viewport size",
+      phoneQuestions.innerWidth === 393 && phoneQuestions.innerHeight === 852,
+      JSON.stringify(phoneQuestions)
+    );
+    assertCheck(
+      "phone question text is readable",
+      phoneQuestions.htmlSize >= 17 && phoneQuestions.bodySize >= 17 && phoneQuestions.questionSize >= 17,
+      JSON.stringify(phoneQuestions)
+    );
+    assertCheck(
+      "phone answer tap targets",
+      phoneQuestions.questionCount >= 10 &&
+        phoneQuestions.minLabelH >= 44 &&
+        phoneQuestions.minLabelW >= 44,
+      JSON.stringify(phoneQuestions)
+    );
+    assertCheck(
+      "phone questions stay on screen",
+      phoneQuestions.overflow <= 1 &&
+        phoneQuestions.maxRight <= phoneQuestions.clientWidth + 1 &&
+        phoneQuestions.minLeft >= -1,
+      JSON.stringify(phoneQuestions)
+    );
+    assertCheck("phone questions stack the answers", phoneQuestions.stacked === "column", phoneQuestions.stacked);
+
+    await evaluate(cdp, `document.getElementById("tab-checklist").click()`);
+    await sleep(50);
+    const phoneChecklist = await evaluate(cdp, `(() => {
+      const doc = document.documentElement;
+      const rows = [...document.querySelectorAll("#tasks-root .task-list li")];
+      const checks = [...document.querySelectorAll("#tasks-root .task-list input")];
+      const label = document.querySelector("#tasks-root .task-list label");
+      const rowBoxes = rows.map((row) => row.getBoundingClientRect().height);
+      const checkBoxes = checks.map((box) => {
+        const rect = box.getBoundingClientRect();
+        return { w: rect.width, h: rect.height, right: rect.right };
+      });
+      return {
+        hidden: document.getElementById("panel-checklist").hidden,
+        taskCount: rows.length,
+        taskSize: label ? parseFloat(getComputedStyle(label).fontSize) : 0,
+        minRowH: rowBoxes.length ? Math.min(...rowBoxes) : 0,
+        minCheckW: checkBoxes.length ? Math.min(...checkBoxes.map((box) => box.w)) : 0,
+        minCheckH: checkBoxes.length ? Math.min(...checkBoxes.map((box) => box.h)) : 0,
+        maxRight: checkBoxes.length ? Math.max(...checkBoxes.map((box) => box.right)) : 0,
+        overflow: doc.scrollWidth - doc.clientWidth,
+        clientWidth: doc.clientWidth
+      };
+    })()`);
+    assertCheck("phone checklist visible", phoneChecklist.hidden === false && phoneChecklist.taskCount > 0, JSON.stringify(phoneChecklist));
+    assertCheck("phone checklist text is readable", phoneChecklist.taskSize >= 17, JSON.stringify(phoneChecklist));
+    assertCheck(
+      "phone checklist tap targets",
+      phoneChecklist.minRowH >= 44 && phoneChecklist.minCheckW >= 44 && phoneChecklist.minCheckH >= 44,
+      JSON.stringify(phoneChecklist)
+    );
+    assertCheck(
+      "phone checklist stays on screen",
+      phoneChecklist.overflow <= 1 && phoneChecklist.maxRight <= phoneChecklist.clientWidth + 1,
+      JSON.stringify(phoneChecklist)
+    );
+
     console.log("browser smoke passed");
   } finally {
     chrome.kill("SIGKILL");
