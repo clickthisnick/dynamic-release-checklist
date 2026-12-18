@@ -18,14 +18,16 @@
         <div id="status" role="status" aria-live="polite" data-testid="status"></div>
         <div class="tablist" role="tablist" aria-label="Checklist sections">
             <button type="button" role="tab" id="tab-questions" aria-controls="panel-questions" aria-selected="true" tabindex="0" data-testid="tab-questions">Questions</button>
-            <button type="button" role="tab" id="tab-roles" aria-controls="panel-roles" aria-selected="false" tabindex="-1" data-testid="tab-roles">Roles</button>
+            <button type="button" role="tab" id="tab-roles"___ROLES_TAB_ATTR___ aria-controls="panel-roles" aria-selected="false" tabindex="-1" data-testid="tab-roles">Roles</button>
             <button type="button" role="tab" id="tab-checklist" aria-controls="panel-checklist" aria-selected="false" tabindex="-1" data-testid="tab-checklist">Checklist</button>
         </div>
         <div id="panel-questions" role="tabpanel" aria-labelledby="tab-questions" data-testid="panel-questions">
             <h2>Questions</h2>
+            <div id="presets-root" class="checklist-tools" data-testid="presets">___PRESETS_HTML___</div>
             <form id="question-form" autocomplete="off">
                 <div id="questions-root">___QUESTIONS_HTML___</div>
                 <button type="button" id="show-checklist" data-testid="show-checklist">Show my checklist</button>
+                <button type="button" id="start-fresh" data-testid="start-fresh">Start fresh</button>
             </form>
         </div>
         <div id="panel-roles" role="tabpanel" hidden aria-labelledby="tab-roles" data-testid="panel-roles">
@@ -35,6 +37,13 @@
         <div id="panel-checklist" role="tabpanel" hidden aria-labelledby="tab-checklist" data-testid="panel-checklist">
             <h2>Checklist</h2>
             <p id="done-count" data-testid="done-count">___DONE_COUNT___</p>
+            <div class="checklist-tools">
+                <label class="hide-done" for="hide-done">
+                    <input type="checkbox" id="hide-done" data-testid="hide-done">
+                    Hide done
+                </label>
+                <button type="button" id="start-fresh-checklist" data-testid="start-fresh-checklist">Start fresh</button>
+            </div>
             <div id="tasks-root">___TASKS_HTML___</div>
         </div>
         <details id="applicable">

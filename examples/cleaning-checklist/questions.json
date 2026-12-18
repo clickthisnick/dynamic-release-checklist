@@ -1,27 +1,27 @@
 [
-    {"id": 1, "text": "Are the dishes in the dishwasher clean?", "description": "", "default": false},
-    {"id": 2, "text": "Is the trash can more than halfway full?", "description": "", "default": false},
-    {"id": 6, "text": "Are there dirty dishes?", "description": "", "default": false},
-    {"id": 13, "text": "Are the water bottles dirty?", "description": "", "default": false},
+    // Kitchen
+    {"id": 1, "text": "Are the dishes in the dishwasher clean?", "description": "", "default": false, "section": "Kitchen"},
+    {"id": 2, "text": "Is the trash can more than halfway full?", "description": "", "default": false, "section": "Kitchen"},
+    {"id": 6, "text": "Are there dirty dishes?", "description": "", "default": false, "section": "Kitchen"},
+    {"id": 13, "text": "Are the water bottles dirty?", "description": "", "default": false, "section": "Kitchen"},
 
-    // washing machine
-    {"id": 3, "text": "Is there anything in the washing machine?", "description": "", "default": false},
-    {"id": 4, "text": "Is there anything in the dryer?", "description": "", "default": false},
-    {"id": 8, "text": "Are there any cardboard boxes out?", "description": "", "default": false},
-    {"id": 10, "text": "Does the litterbox need cleaning?", "description": "", "default": false},
+    // Laundry / washing machine
+    {"id": 3, "text": "Is there anything in the washing machine?", "description": "", "default": false, "section": "Laundry"},
+    {"id": 4, "text": "Is there anything in the dryer?", "description": "", "default": false, "section": "Laundry"},
+    {"id": 8, "text": "Are there any cardboard boxes out?", "description": "", "default": false, "section": "Laundry"},
+    {"id": 10, "text": "Does the litterbox need cleaning?", "description": "", "default": false, "section": "Laundry"},
 
-    // living room
-    {"id": 5, "text": "Are there clothes in the living room?", "description": "", "default": false},
-    {"id": 14, "text": "Does the sofa need vacuuming?", "description": "", "default": false},
+    // Living Room
+    {"id": 5, "text": "Are there clothes in the living room?", "description": "", "default": false, "section": "Living Room"},
+    {"id": 14, "text": "Does the sofa need vacuuming?", "description": "", "default": false, "section": "Living Room"},
 
-    // downstairs bathroom
-    {"id": 7, "text": "Does the downstairs bathroom need cleaning?", "description": "", "default": false},
+    // Downstairs Bathroom
+    {"id": 7, "text": "Does the downstairs bathroom need cleaning?", "description": "", "default": false, "section": "Downstairs Bathroom"},
+    {"id": 12, "text": "Do you need to shave?", "description": "", "default": false, "section": "Downstairs Bathroom"},
 
-    // mail
-    {"id": 9, "text": "Is there any mail on top of cupboard?", "description": "", "default": false},
+    // Mail
+    {"id": 9, "text": "Is there any mail on top of cupboard?", "description": "", "default": false, "section": "Mail"},
 
-    // upstairs
-    {"id": 11, "text": "Are there clean clothes?", "description": "", "default": false},
-
-    {"id": 12, "text": "Do you need to shave?", "description": "", "default": false}
+    // Upstairs
+    {"id": 11, "text": "Are there clean clothes?", "description": "", "default": false, "section": "Upstairs"}
 ]

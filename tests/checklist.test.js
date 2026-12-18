@@ -300,4 +300,270 @@ test("show my checklist button follows the questions", () => {
   assert.equal(buttonAt > questionsAt && buttonAt < formEnd, true);
   assert.equal(template.includes(">Show my checklist<"), true);
   assert.equal(template.includes('id="done-count"'), true);
+  assert.equal(template.includes('id="hide-done"'), true);
+  assert.equal(template.includes('id="start-fresh"'), true);
+  assert.equal(template.includes('id="presets-root"'), true);
+});
+
+function loadCleaning() {
+  const root = path.resolve(__dirname, "..");
+  const questions = JSON.parse(
+    build.stripRelaxedJson(
+      fs.readFileSync(path.join(root, "examples/cleaning-checklist/questions.json"), "utf8")
+    )
+  );
+  const tasks = JSON.parse(
+    build.stripRelaxedJson(
+      fs.readFileSync(path.join(root, "examples/cleaning-checklist/tasks.json"), "utf8")
+    )
+  );
+  const presets = JSON.parse(
+    build.stripRelaxedJson(
+      fs.readFileSync(path.join(root, "examples/cleaning-checklist/presets.json"), "utf8")
+    )
+  );
+  return { questions: questions, tasks: tasks, presets: presets };
+}
+
+test("sections group questions and tasks and unsectioned checklists stay flat", () => {
+  const questions = [
+    { id: 1, text: "Dishes?", section: "Kitchen" },
+    { id: 2, text: "Dryer?", section: "Laundry" },
+    { id: 3, text: 'Plates? <img src=x onerror="alert(1)">', section: "<b>Kitchen</b>" },
+  ];
+  const html = app.renderQuestions(questions, { 1: false, 2: false, 3: false });
+  assert.ok(html.indexOf(">Kitchen<") < html.indexOf(">Laundry<"));
+  assert.ok(html.indexOf("Dishes?") < html.indexOf(">Laundry<"));
+  assert.ok(html.indexOf("Dryer?") < html.indexOf("&lt;b&gt;Kitchen&lt;/b&gt;"));
+  assert.equal(html.includes("<img"), false);
+  assert.equal(html.includes("<b>Kitchen</b>"), false);
+  const plain = app.renderQuestions([{ id: 1, text: "First?" }], { 1: false });
+  assert.equal(plain.includes("question-group"), false);
+  const tasks = [
+    { task: "Sweep", type: "Clean", section: "Floor" },
+    { task: "Wipe", type: "Clean", section: "Kitchen" },
+    { task: "Mop", type: "Clean", section: "Floor" },
+  ];
+  const tasksHtml = app.renderTasks(tasks, {}, {});
+  assert.ok(tasksHtml.indexOf(">Floor<") < tasksHtml.indexOf(">Kitchen<"));
+  assert.ok(tasksHtml.indexOf("Sweep") < tasksHtml.indexOf("Mop"));
+  assert.ok(tasksHtml.indexOf("Mop") < tasksHtml.indexOf(">Kitchen<"));
+  assert.equal(tasksHtml.includes(">Clean<"), false);
+  const typed = app.renderTasks(travelLike.tasks, app.defaultAnswers(travelLike.questions), {});
+  assert.match(typed, /<h3>Safety<\/h3>/);
+  assert.match(typed, /<h3>Night Before<\/h3>/);
+  assert.equal(typed.includes("question-group"), false);
+});
+
+test("hide done removes completed tasks and still counts them", () => {
+  const tasks = [
+    { task: "Alpha", type: "Room" },
+    { task: "Beta", type: "Room" },
+    { task: "Gamma", type: "Hall" },
+  ];
+  const hidden = app.renderTasks(tasks, {}, { 0: true }, { hideDone: true });
+  assert.equal(hidden.includes("Alpha"), false);
+  assert.equal(hidden.includes("Beta"), true);
+  assert.match(hidden, /<h3>Room<\/h3>/);
+  assert.match(hidden, /<h3>Hall<\/h3>/);
+  assert.equal(app.doneCountText(tasks, {}, { 0: true }), "1 of 3 done");
+  const roomOnly = app.renderTasks(tasks, {}, { 0: true, 1: true }, { hideDone: true });
+  assert.equal(roomOnly.includes(">Room<"), false);
+  assert.equal(roomOnly.includes("Gamma"), true);
+  const all = app.renderTasks(tasks, {}, { 0: true, 1: true, 2: true }, { hideDone: true });
+  assert.match(all, /data-testid="all-done"/);
+  assert.match(all, /All done\./);
+  assert.equal(all.includes("Alpha"), false);
+  assert.equal(app.doneCountText(tasks, {}, { 0: true, 1: true, 2: true }), "3 of 3 done");
+  const noneApply = app.renderTasks(
+    [{ task: "Only", questionsRequiredYes: [1] }],
+    { 1: false },
+    {},
+    { hideDone: true }
+  );
+  assert.match(noneApply, /data-testid="no-tasks"/);
+  assert.equal(noneApply.includes("all-done"), false);
+  const shown = app.renderTasks(tasks, {}, { 0: true }, { hideDone: false });
+  assert.equal(shown.includes("Alpha"), true);
+});
+
+test("presets fill answers and ignore incomplete entries", () => {
+  const questions = [
+    { id: 1, text: "A", default: false },
+    { id: 2, text: "B", default: true },
+  ];
+  const presets = app.normalizePresets([
+    { name: "Quick tidy", answers: { 1: true } },
+    { id: "full-clean", name: "Full clean", answers: { 1: true, 2: false } },
+    { answers: { 1: true } },
+    { name: "Missing answers" },
+  ]);
+  assert.equal(presets.length, 2);
+  assert.equal(presets[0].id, "quick-tidy");
+  assert.equal(presets[1].id, "full-clean");
+  const applied = app.resolveAnswers(questions, presets[0].answers);
+  assert.equal(applied[1], true);
+  assert.equal(applied[2], true);
+  const full = app.resolveAnswers(questions, presets[1].answers);
+  assert.equal(full[1], true);
+  assert.equal(full[2], false);
+  const html = app.renderPresets(presets);
+  assert.match(html, /data-testid="preset-quick-tidy"/);
+  assert.match(html, />Quick tidy</);
+  assert.equal(app.renderPresets([]), "");
+  assert.equal(app.renderPresets(null), "");
+  assert.equal(app.hideDoneStorageKey("/examples/cleaning-checklist/checklist.html").includes("hide-done"), true);
+});
+
+test("roles tab is hidden unless more than one role applies", () => {
+  assert.deepEqual(app.distinctRoleNames([{ role: "Nick" }, { role: "Nick" }]), ["Nick"]);
+  assert.equal(
+    app.shouldShowRoleTab(
+      [
+        { role: "Nick", task: "A" },
+        { role: "Nick", task: "B" },
+      ],
+      {}
+    ),
+    false
+  );
+  assert.equal(
+    app.shouldShowRoleTab(
+      [
+        { role: "Mom", task: "A" },
+        { role: "Dad", task: "B" },
+      ],
+      {}
+    ),
+    true
+  );
+  assert.equal(
+    app.shouldShowRoleTab(
+      [
+        { role: "Mom", task: "A", questionsRequiredYes: [1] },
+        { role: "Dad", task: "B" },
+      ],
+      { 1: false }
+    ),
+    false
+  );
+  const hotelTasks = JSON.parse(
+    build.stripRelaxedJson(
+      fs.readFileSync(
+        path.join(__dirname, "../examples/hotel-checkout-checklist/tasks.json"),
+        "utf8"
+      )
+    )
+  );
+  assert.equal(app.shouldShowRoleTab(hotelTasks, {}), true);
+  const cleaning = loadCleaning();
+  assert.equal(app.distinctRoleNames(cleaning.tasks).length, 1);
+  assert.equal(app.shouldShowRoleTab(cleaning.tasks, app.defaultAnswers(cleaning.questions)), false);
+});
+
+test("cleaning checklist rooms, presets, and task wording", () => {
+  const cleaning = loadCleaning();
+  const questions = cleaning.questions;
+  const tasks = cleaning.tasks;
+  const kitchenIds = questions
+    .filter(function (question) {
+      return question.section === "Kitchen";
+    })
+    .map(function (question) {
+      return question.id;
+    });
+  assert.deepEqual(kitchenIds, [1, 2, 6, 13]);
+  const shave = questions.find(function (question) {
+    return question.id === 12;
+  });
+  assert.equal(shave.section, "Downstairs Bathroom");
+  const questionHtml = app.renderQuestions(questions, app.defaultAnswers(questions));
+  assert.ok(questionHtml.indexOf(">Kitchen<") < questionHtml.indexOf(">Laundry<"));
+  assert.ok(questionHtml.indexOf(">Laundry<") < questionHtml.indexOf(">Living Room<"));
+  assert.ok(questionHtml.indexOf(">Living Room<") < questionHtml.indexOf(">Downstairs Bathroom<"));
+  assert.ok(questionHtml.indexOf('id="question-12-text"') > questionHtml.indexOf(">Downstairs Bathroom<"));
+  assert.ok(questionHtml.indexOf(">Mail<") < questionHtml.indexOf(">Upstairs<"));
+
+  const gather = tasks.findIndex(function (task) {
+    return task.task === "Put any trash from living room and kitchen into trash can";
+  });
+  const take = tasks.findIndex(function (task) {
+    return task.task === "Take trash";
+  });
+  assert.equal(gather !== -1 && take !== -1 && gather < take, true);
+  const wash = tasks.find(function (task) {
+    return task.task === "Wash Face";
+  });
+  assert.deepEqual(wash.questionsRequiredYes, [12]);
+  const bathroomOnly = app.applicableTasks(tasks, app.resolveAnswers(questions, { 7: true, 12: false }));
+  assert.equal(
+    bathroomOnly.some(function (item) {
+      return item.task.task === "Wash Face";
+    }),
+    false
+  );
+  assert.equal(
+    bathroomOnly.some(function (item) {
+      return item.task.task === "Plug in eucalyptus air freshener";
+    }),
+    true
+  );
+  const shaveOnly = app.applicableTasks(tasks, app.resolveAnswers(questions, { 7: false, 12: true }));
+  assert.equal(
+    shaveOnly.some(function (item) {
+      return item.task.task === "Wash Face";
+    }),
+    true
+  );
+  assert.equal(
+    shaveOnly.some(function (item) {
+      return item.task.task === "Spray mirror cleaner and wipe off";
+    }),
+    false
+  );
+  assert.equal(
+    tasks.some(function (task) {
+      return String(task.task).includes("eucalpyous") || String(task.task).includes("Plugin in");
+    }),
+    false
+  );
+  assert.equal(
+    tasks.some(function (task) {
+      return task.task === "Brush off everything. Load small plates sideways in the bottom rack, facing you.";
+    }),
+    true
+  );
+
+  const taskHtml = app.renderTasks(tasks, app.defaultAnswers(questions), {});
+  assert.ok(taskHtml.indexOf(">Kitchen<") < taskHtml.indexOf(">Laundry<"));
+  assert.ok(taskHtml.indexOf("Put any trash from living room and kitchen into trash can") < taskHtml.indexOf(">Laundry<"));
+  assert.equal(taskHtml.includes(">Clean<"), false);
+
+  const presets = app.normalizePresets(cleaning.presets);
+  assert.deepEqual(
+    presets.map(function (preset) {
+      return preset.id;
+    }),
+    ["quick-tidy", "full-clean"]
+  );
+  const quick = app.resolveAnswers(questions, presets[0].answers);
+  assert.equal(quick[6], true);
+  assert.equal(quick[12], false);
+  assert.equal(quick[7], false);
+  const quickTasks = app.applicableTasks(tasks, quick).map(function (item) {
+    return item.task.task;
+  });
+  assert.equal(quickTasks.includes("Start dishwasher"), true);
+  assert.equal(quickTasks.includes("Wash Face"), false);
+  assert.equal(quickTasks.includes("Take trash"), true);
+  assert.ok(quickTasks.indexOf("Put any trash from living room and kitchen into trash can") < quickTasks.indexOf("Take trash"));
+  const full = app.resolveAnswers(questions, presets[1].answers);
+  questions.forEach(function (question) {
+    assert.equal(full[question.id], true);
+  });
+  const fullTasks = app.applicableTasks(tasks, full).map(function (item) {
+    return item.task.task;
+  });
+  assert.equal(fullTasks.includes("Wash Face"), true);
+  assert.equal(fullTasks.includes("Plug in eucalyptus air freshener"), true);
 });

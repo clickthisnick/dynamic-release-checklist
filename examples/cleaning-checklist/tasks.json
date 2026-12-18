@@ -1,69 +1,66 @@
 [
     // ------------------ Kitchen ------------------ //
-    // While hands are clean
-    {"questionsRequiredYes":[1],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put away the clean dishes in the dishwasher"},
+    {"questionsRequiredYes":[1],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Put away the clean dishes in the dishwasher"},
+    {"questionsRequiredYes":[13],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Add Cleaner Tablet To Water Bottle"},
+    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Put any trash from living room and kitchen into trash can"},
+    {"questionsRequiredYes":[2],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Take trash"},
+    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Take out recycling"},
 
-    // Long running things
-    {"questionsRequiredYes":[13],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Add Cleaner Tablet To Water Bottle"},
-    {"questionsRequiredYes":[4],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Clean dryer lint filter"},
-    {"questionsRequiredYes":[4],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put clothes in dryer into clean hamper"},
-    {"questionsRequiredYes":[3],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put clean clothes into dryer"},
-    {"questionsRequiredYes":[5],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put away clothes in living room"},
-    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put dirty clothes into washing machine"},
+    // Load dishwasher
+    {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Put on gloves"},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Fill a coffee cup mug full of water"},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Put all the utensils in the mug"},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Stack all small plates with water in between"},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Stack all large plates with water in between"},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Wait 5 minutes"},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Put on gloves"},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Brush off utensils and load in silverware washer"},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Brush off bowls and load in top washer"},
+    {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Brush off everything. Load small plates sideways in the bottom rack, facing you."},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Brush off large plates and load normally in washer"},
+    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Load everything else into dishwasher"},
+    {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Start dishwasher"},
+    {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Spray and wipe countertop"},
+    {"questionsRequiredYes":[13],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Kitchen","task":"Scrub Water Bottle and Let Air Dry"},
 
-    {"questionsRequiredYes":[2],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Take trash"},
-    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Take out recycling"},
-    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put any trash from living room and kitchen into trash can"},
-
-    // Clean top down
-    // Load Dishwasher
-    {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put on gloves"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Fill a coffee cup mug full of water"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put all the utensils in the mug"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Stack all small plates with water in between"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Stack all large plates with water in between"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Wait 5 minutes"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put on gloves"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Brush off utensils and load in silverware washer"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Brush off bowls and load in top washer"},
-    {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Brush off everything. small plates load in sideways, facing you bottom washer"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Brush off large plates and load normally in washer"},
-    // {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Load everything else into dishwasher"},
-    {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Start dishwasher"},
-    {"questionsRequiredYes":[6],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Spray and wipe countertop"},
-    {"questionsRequiredYes":[13],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Scrub Water Bottle and Let Air Dry"},
-
-    // Clean Downstairs bathroom
-    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Organize bathroom vanity"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put away/Remove all items from bathroom"},
-    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Shave Face"},
-    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Shave Nostrils"},
-    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Shave Ears"},
-    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Shave Tricep"},
-    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Shave Foot"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Wash Face"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Spray mirror cleaner and wipe off"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Clean glass shelf"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Clean sink"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Use broom and brush off toilet"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Clean toilet"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Sweep floor"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Wash floor with paper towels"},
-    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Plugin in eucalpyous smelly thing"},
-
-    {"questionsRequiredYes":[8],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Recycle cardboard boxes"},
-    {"questionsRequiredYes":[10],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Clean litterbox"},
+    // ------------------ Laundry / washing machine ------------------ //
+    {"questionsRequiredYes":[4],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Laundry","task":"Clean dryer lint filter"},
+    {"questionsRequiredYes":[4],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Laundry","task":"Put clothes in dryer into clean hamper"},
+    {"questionsRequiredYes":[3],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Laundry","task":"Put clean clothes into dryer"},
+    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Laundry","task":"Put dirty clothes into washing machine"},
+    {"questionsRequiredYes":[8],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Laundry","task":"Recycle cardboard boxes"},
+    {"questionsRequiredYes":[10],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Laundry","task":"Clean litterbox"},
 
     // ------------------ Living Room ------------------ //
-    {"questionsRequiredYes":[9],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Take mail off cupboard and sort"},
-    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Wipe off living room table"},
-    {"questionsRequiredYes":[14],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Vacuum Sofa"},
-    {"questionsRequiredYes":[14],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Vacuum Floor"},
+    {"questionsRequiredYes":[5],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Living Room","task":"Put away clothes in living room"},
+    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Living Room","task":"Wipe off living room table"},
+    {"questionsRequiredYes":[14],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Living Room","task":"Vacuum Sofa"},
+    {"questionsRequiredYes":[14],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Living Room","task":"Vacuum Floor"},
 
-    // Floor
-    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Sweep floor with red broom"},
+    // ------------------ Downstairs Bathroom ------------------ //
+    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Organize bathroom vanity"},
+    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Put away/Remove all items from bathroom"},
+    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Shave Face"},
+    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Shave Nostrils"},
+    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Shave Ears"},
+    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Shave Tricep"},
+    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Shave Foot"},
+    {"questionsRequiredYes":[12],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Wash Face"},
+    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Spray mirror cleaner and wipe off"},
+    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Clean glass shelf"},
+    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Clean sink"},
+    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Use broom and brush off toilet"},
+    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Clean toilet"},
+    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Sweep floor"},
+    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Wash floor with paper towels"},
+    {"questionsRequiredYes":[7],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Downstairs Bathroom","task":"Plug in eucalyptus air freshener"},
 
-    // Put away clean clothes
-    {"questionsRequiredYes":[11],"questionsAnyYes":[],"role":"Nick","type":"Clean","task":"Put away clean clothes"}
+    // ------------------ Mail ------------------ //
+    {"questionsRequiredYes":[9],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Mail","task":"Take mail off cupboard and sort"},
 
+    // ------------------ Floor ------------------ //
+    {"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Floor","task":"Sweep floor with red broom"},
+
+    // ------------------ Upstairs ------------------ //
+    {"questionsRequiredYes":[11],"questionsAnyYes":[],"role":"Nick","type":"Clean","section":"Upstairs","task":"Put away clean clothes"}
 ]
