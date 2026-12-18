@@ -16,6 +16,8 @@ const TOKENS = [
   "___TASKS_HTML___",
   "___ROLES_HTML___",
   "___DONE_COUNT___",
+  "___PRESETS_HTML___",
+  "___ROLES_TAB_ATTR___",
   "___DATA_JSON___",
 ];
 
@@ -194,7 +196,16 @@ function rulesText(title, questions, tasks) {
   lines.push("Tasks:");
   tasks.forEach(function (task, index) {
     lines.push(index + 1 + ". " + describeCondition(task, questions));
-    lines.push("   Section: " + (task.type || "Tasks"));
+    const room = task.section && String(task.section).trim();
+    const typeName = task.type && String(task.type).trim();
+    if (room) {
+      lines.push("   Section: " + room);
+      if (typeName && typeName !== room) {
+        lines.push("   Type: " + typeName);
+      }
+    } else {
+      lines.push("   Section: " + (typeName || "Tasks"));
+    }
     lines.push("   Role: " + (task.role || "Unassigned"));
     lines.push("   " + (task.task || ""));
     if (task.note) {
@@ -227,7 +238,7 @@ function safetyHtml(exampleName) {
   );
 }
 
-function renderStatic(title, questions, tasks) {
+function renderStatic(title, questions, tasks, presets) {
   const answers = app.defaultAnswers(questions);
   return {
     text: app.formatApplicableText(title, questions, tasks, answers),
@@ -236,6 +247,8 @@ function renderStatic(title, questions, tasks) {
     tasksHtml: app.renderTasks(tasks, answers, {}),
     rolesHtml: app.renderRoles(tasks, answers),
     doneCount: app.doneCountText(tasks, answers, {}),
+    presetsHtml: app.renderPresets(presets),
+    rolesTabAttr: app.distinctRoleNames(tasks).length > 1 ? "" : " hidden",
   };
 }
 
@@ -291,9 +304,14 @@ function buildAll(examplesDir, templatePath) {
     }
     let questions;
     let tasks;
+    let presets = [];
     try {
       questions = readJson(questionsPath);
       tasks = readJson(tasksPath);
+      const presetsPath = path.join(directory, "presets.json");
+      if (fs.existsSync(presetsPath)) {
+        presets = readJson(presetsPath);
+      }
     } catch (err) {
       errors.push(err.message);
       return;
@@ -301,7 +319,21 @@ function buildAll(examplesDir, templatePath) {
     validate(name, questions, tasks).forEach(function (error) {
       errors.push(error);
     });
-    loaded.push({ directory: directory, questions: questions, tasks: tasks });
+    if (!Array.isArray(presets)) {
+      errors.push(name + ": presets.json must be a list");
+    } else {
+      presets.forEach(function (preset, index) {
+        const presetName = preset && preset.name !== undefined && preset.name !== null ? String(preset.name).trim() : "";
+        if (!preset || typeof preset !== "object" || Array.isArray(preset) || !presetName) {
+          errors.push(name + ": preset " + index + " needs a name");
+          return;
+        }
+        if (!preset.answers || typeof preset.answers !== "object" || Array.isArray(preset.answers)) {
+          errors.push(name + ": preset " + index + " needs answers");
+        }
+      });
+    }
+    loaded.push({ directory: directory, questions: questions, tasks: tasks, presets: presets });
   });
 
   if (errors.length) {
@@ -312,10 +344,11 @@ function buildAll(examplesDir, templatePath) {
     const directory = loaded[i].directory;
     const questions = loaded[i].questions;
     const tasks = loaded[i].tasks;
+    const presets = loaded[i].presets;
     const name = path.basename(directory);
     const title = titleFromSlug(name);
-    const rendered = renderStatic(title, questions, tasks);
-    const pieces = ["questionsHtml", "tasksHtml", "rolesHtml", "text", "summary", "doneCount"];
+    const rendered = renderStatic(title, questions, tasks, presets);
+    const pieces = ["questionsHtml", "tasksHtml", "rolesHtml", "text", "summary", "doneCount", "presetsHtml"];
     for (let piece = 0; piece < pieces.length; piece += 1) {
       if (rendered[pieces[piece]].indexOf("___") !== -1) {
         return [name + ": rendered " + pieces[piece] + " contains a template placeholder"];
@@ -330,7 +363,13 @@ function buildAll(examplesDir, templatePath) {
       "___TASKS_HTML___": rendered.tasksHtml,
       "___ROLES_HTML___": rendered.rolesHtml,
       "___DONE_COUNT___": escapeHtmlStatic(rendered.doneCount),
-      "___DATA_JSON___": scriptJson({ title: title, questions: questions, tasks: tasks }),
+      "___PRESETS_HTML___": rendered.presetsHtml,
+      "___ROLES_TAB_ATTR___": rendered.rolesTabAttr,
+      "___DATA_JSON___": scriptJson(
+        rendered.presetsHtml
+          ? { title: title, questions: questions, tasks: tasks, presets: presets }
+          : { title: title, questions: questions, tasks: tasks }
+      ),
     });
     writeText(path.join(directory, "checklist.html"), page);
     writeText(path.join(directory, "checklist.txt"), rulesText(title, questions, tasks));

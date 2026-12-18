@@ -64,8 +64,11 @@ Create Downpage and Remove Downpage show when question 1 is Yes.
 - `questionsAnyYes`: the task shows when any listed question id is Yes.
 - If both lists are non-empty, either condition is enough.
 - If both lists are empty, the task always shows.
-- `role`: who is responsible. The Roles tab groups the applicable tasks by this value.
-- `type`: which section of the checklist the task is in.
+- `role`: who is responsible. The Roles tab groups the applicable tasks by this value. The tab stays hidden when those tasks have only one role.
+- `type`: which section of the checklist the task is in when `section` is omitted.
+- `section`: optional room or group. Questions and tasks that set it render under that heading. Checklists that omit it stay as they are.
+
+Optional `presets.json` is a list of `{ "id", "name", "answers" }`. Each preset is a button that fills those answers and clears completed items. Start fresh clears saved answers and completed items for a new run. Hide done, on the Checklist tab, hides completed tasks and remembers that choice in this browser. The done count still includes hidden items, and the list says "All done." when every applicable task is complete and hidden.
 
 The page shows only the applicable tasks, with short labels and Yes or No choices. One safety note stays at the top. The plain-text applicable list is in a collapsed section (`#applicable-checklist-text`) and in `checklist.txt`, for people who want the full wording and for automated agents. Saved answers live in the `answers` URL parameter, keyed by question id. `redirectToTasks=true` opens the Checklist tab.
 

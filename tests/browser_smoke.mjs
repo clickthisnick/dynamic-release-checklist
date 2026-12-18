@@ -468,6 +468,7 @@ async function main() {
       phoneChecklist.overflow <= 1 && phoneChecklist.maxRight <= phoneChecklist.clientWidth + 1,
       JSON.stringify(phoneChecklist)
     );
+    await saveShot(cdp, "/tmp/cleaning-checklist-rooms.png");
 
     const continued = await evaluate(cdp, `(() => {
       document.getElementById("tab-questions").click();
@@ -495,27 +496,43 @@ async function main() {
 
     const progress = await evaluate(cdp, `(() => {
       document.querySelector("[data-testid='answer-10-yes']").click();
-      const before = [...document.querySelectorAll("#tasks-root li")].map((row) => row.getAttribute("data-task-index"));
+      const groupItems = () => {
+        const group = document.querySelector("#tasks-root .task-group");
+        return [...group.querySelectorAll("li")].map((row) => row.getAttribute("data-task-index"));
+      };
+      const otherFirst = () => {
+        const group = document.querySelectorAll("#tasks-root .task-group")[1];
+        const row = group ? group.querySelector("li") : null;
+        return row ? row.getAttribute("data-task-index") : "";
+      };
+      const before = groupItems();
       const first = before[0];
       const second = before[1];
+      const otherBefore = otherFirst();
       document.getElementById("task-" + first).click();
+      const afterOne = groupItems();
       document.getElementById("task-" + second).click();
-      const after = [...document.querySelectorAll("#tasks-root li")].map((row) => row.getAttribute("data-task-index"));
+      const after = groupItems();
       const checked = [...document.querySelectorAll("#tasks-root input:checked")].map((box) => box.getAttribute("data-task-index"));
       const total = document.querySelectorAll("#tasks-root input[type=checkbox]").length;
       document.getElementById("task-" + first).click();
-      const unchecked = [...document.querySelectorAll("#tasks-root li")].map((row) => row.getAttribute("data-task-index"));
+      const unchecked = groupItems();
       document.getElementById("task-" + first).click();
-      const restored = [...document.querySelectorAll("#tasks-root li")].map((row) => row.getAttribute("data-task-index"));
+      const restored = groupItems();
       const count = document.getElementById("done-count").textContent;
       const doc = document.documentElement;
+      const headings = [...document.querySelectorAll("#tasks-root h3")].map((heading) => heading.textContent);
       return {
         litter: document.getElementById("tasks-root").innerText.includes("Clean litterbox"),
+        headings,
         before,
+        afterOne,
         after,
         checked,
         unchecked,
         restored,
+        otherBefore,
+        otherAfter: otherFirst(),
         first,
         second,
         count,
@@ -527,9 +544,21 @@ async function main() {
     })()`);
     assertCheck("yes adds clean litterbox", progress.litter, "Clean litterbox missing");
     assertCheck(
+      "room headers group the checklist",
+      progress.headings.indexOf("Kitchen") === 0 &&
+        progress.headings.indexOf("Laundry") > 0 &&
+        progress.headings.includes("Downstairs Bathroom"),
+      JSON.stringify(progress.headings)
+    );
+    assertCheck(
       "checked items move to the bottom of the group",
-      progress.after.slice(-2).join(",") === progress.first + "," + progress.second &&
+      progress.afterOne.join(",") === progress.second + "," + progress.first &&
         progress.checked.join(",") === progress.first + "," + progress.second,
+      JSON.stringify(progress)
+    );
+    assertCheck(
+      "checking the rest of the room keeps index order",
+      progress.after.join(",") === progress.first + "," + progress.second,
       JSON.stringify(progress)
     );
     assertCheck(
@@ -538,8 +567,13 @@ async function main() {
       JSON.stringify(progress)
     );
     assertCheck(
-      "checking again sinks the item",
-      progress.restored.slice(-2).join(",") === progress.first + "," + progress.second,
+      "checking again keeps completed items in index order",
+      progress.restored.join(",") === progress.first + "," + progress.second,
+      JSON.stringify(progress)
+    );
+    assertCheck(
+      "other rooms stay put",
+      progress.otherBefore && progress.otherBefore === progress.otherAfter,
       JSON.stringify(progress)
     );
     assertCheck(
@@ -579,6 +613,236 @@ async function main() {
     assertCheck("progress is stored for this page", restored.storageKey.includes("cleaning-checklist"), restored.storageKey);
     assertCheck("restored checklist is visible", restored.hidden === false, JSON.stringify(restored));
     await saveShot(cdp, "/tmp/cleaning-restored-progress.png", true);
+
+    const hideDone = await evaluate(cdp, `(() => {
+      const before = [...document.querySelectorAll("#tasks-root input:checked")].map((box) => box.getAttribute("data-task-text"));
+      const total = document.querySelectorAll("#tasks-root input[type=checkbox]").length;
+      const toggle = document.querySelector("label.hide-done");
+      const box = toggle.getBoundingClientRect();
+      document.getElementById("hide-done").click();
+      const text = document.getElementById("tasks-root").innerText;
+      const count = document.getElementById("done-count").textContent;
+      const hiddenHits = before.filter((task) => text.includes(task));
+      const reset = document.getElementById("start-fresh-checklist").getBoundingClientRect();
+      return {
+        before,
+        hiddenHits,
+        count,
+        total,
+        remaining: document.querySelectorAll("#tasks-root input[type=checkbox]").length,
+        status: document.getElementById("status").textContent,
+        toggleH: box.height,
+        toggleW: box.width,
+        resetH: reset.height,
+        resetW: reset.width,
+        checked: document.getElementById("hide-done").checked,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      };
+    })()`);
+    assertCheck(
+      "hide done removes completed tasks",
+      hideDone.before.length === 2 && hideDone.hiddenHits.length === 0 && hideDone.remaining === hideDone.total - 2,
+      JSON.stringify(hideDone)
+    );
+    assertCheck(
+      "hide done keeps the full done count",
+      hideDone.count === "2 of " + hideDone.total + " done",
+      JSON.stringify(hideDone)
+    );
+    assertCheck("hide done announces itself", hideDone.status.includes("Hiding completed items"), hideDone.status);
+    assertCheck(
+      "hide done and start fresh are tap targets",
+      hideDone.toggleH >= 44 && hideDone.toggleW >= 44 && hideDone.resetH >= 44 && hideDone.resetW >= 44,
+      JSON.stringify(hideDone)
+    );
+    assertCheck("hide done stays on screen", hideDone.overflow <= 1, JSON.stringify(hideDone));
+    await evaluate(cdp, `window.scrollTo(0, 0)`);
+    await saveShot(cdp, "/tmp/cleaning-hide-done.png");
+
+    const hideDoneReload = cdp.wait("Page.loadEventFired");
+    await cdp.send("Page.navigate", {
+      url: `http://127.0.0.1:${port}/examples/cleaning-checklist/checklist.html`,
+    });
+    await hideDoneReload;
+    await sleep(150);
+    const hideDoneKept = await evaluate(cdp, `(() => {
+      document.getElementById("show-checklist").click();
+      const checkedTexts = ${JSON.stringify(hideDone.before)};
+      const text = document.getElementById("tasks-root").innerText;
+      return {
+        checked: document.getElementById("hide-done").checked,
+        count: document.getElementById("done-count").textContent,
+        hiddenHits: checkedTexts.filter((task) => text.includes(task)),
+        litterYes: document.getElementById("question-10-yes").checked
+      };
+    })()`);
+    assertCheck(
+      "hide done is remembered",
+      hideDoneKept.checked && hideDoneKept.hiddenHits.length === 0 && hideDoneKept.count.startsWith("2 of ") && hideDoneKept.litterYes,
+      JSON.stringify(hideDoneKept)
+    );
+
+    const fresh = await evaluate(cdp, `(() => {
+      document.getElementById("start-fresh-checklist").click();
+      return {
+        count: document.getElementById("done-count").textContent,
+        checked: document.querySelectorAll("#tasks-root input:checked").length,
+        litterYes: document.getElementById("question-10-yes").checked,
+        hideDone: document.getElementById("hide-done").checked,
+        allDone: !!document.querySelector("[data-testid='all-done']"),
+        status: document.getElementById("status").textContent,
+        tasks: document.querySelectorAll("#tasks-root input[type=checkbox]").length
+      };
+    })()`);
+    assertCheck(
+      "start fresh clears answers and completed items",
+      fresh.count.startsWith("0 of ") &&
+        fresh.checked === 0 &&
+        fresh.litterYes === false &&
+        fresh.tasks > 0 &&
+        fresh.allDone === false,
+      JSON.stringify(fresh)
+    );
+    assertCheck("start fresh keeps the hide done choice", fresh.hideDone === true, JSON.stringify(fresh));
+    assertCheck("start fresh announces the reset", fresh.status.includes("Started fresh"), fresh.status);
+
+    const presets = await evaluate(cdp, `(() => {
+      document.getElementById("tab-questions").click();
+      const quick = document.querySelector("[data-testid='preset-quick-tidy']");
+      const full = document.querySelector("[data-testid='preset-full-clean']");
+      const quickBox = quick.getBoundingClientRect();
+      const questionHeads = [...document.querySelectorAll("#questions-root h3")].map((heading) => heading.textContent);
+      const shaveGroup = document.getElementById("question-12-text").closest("section").querySelector("h3").textContent;
+      const resetH = document.getElementById("start-fresh").getBoundingClientRect().height;
+      quick.click();
+      document.getElementById("show-checklist").click();
+      const quickText = document.getElementById("tasks-root").innerText;
+      const quickOrder = [...document.querySelectorAll("#tasks-root .task-text")].map((node) => node.textContent);
+      const gatherAt = quickOrder.indexOf("Put any trash from living room and kitchen into trash can");
+      const takeAt = quickOrder.indexOf("Take trash");
+      const quickAnswers = {
+        dishes: document.getElementById("question-6-yes").checked,
+        shave: document.getElementById("question-12-yes").checked,
+        bathroom: document.getElementById("question-7-yes").checked
+      };
+      document.querySelector("[data-testid='preset-full-clean']").click();
+      const fullText = document.getElementById("tasks-root").innerText;
+      return {
+        questionHeads,
+        shaveGroup,
+        quickH: quickBox.height,
+        quickW: quickBox.width,
+        fullName: full.textContent,
+        dishes: quickAnswers.dishes,
+        shave: quickAnswers.shave,
+        bathroom: quickAnswers.bathroom,
+        fullShave: document.getElementById("question-12-yes").checked,
+        fullBathroom: document.getElementById("question-7-yes").checked,
+        quickDishwasher: quickText.includes("Start dishwasher"),
+        quickWash: quickText.includes("Wash Face"),
+        gatherAt,
+        takeAt,
+        fullWash: fullText.includes("Wash Face"),
+        fullFreshener: fullText.includes("Plug in eucalyptus air freshener"),
+        oldTypo: fullText.includes("eucalpyous") || fullText.includes("Plugin in"),
+        count: document.getElementById("done-count").textContent,
+        checked: document.querySelectorAll("#tasks-root input:checked").length,
+        status: document.getElementById("status").textContent,
+        resetH,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      };
+    })()`);
+    assertCheck(
+      "questions are grouped by room",
+      presets.questionHeads[0] === "Kitchen" &&
+        presets.questionHeads.includes("Laundry") &&
+        presets.questionHeads.includes("Living Room") &&
+        presets.questionHeads.includes("Mail") &&
+        presets.questionHeads.includes("Upstairs") &&
+        presets.shaveGroup === "Downstairs Bathroom",
+      JSON.stringify(presets.questionHeads) + " " + presets.shaveGroup
+    );
+    assertCheck(
+      "preset buttons are tap targets",
+      presets.quickH >= 44 && presets.quickW >= 44 && presets.fullName === "Full clean" && presets.resetH >= 44,
+      JSON.stringify(presets)
+    );
+    assertCheck(
+      "quick tidy shows the short list",
+      presets.dishes &&
+        presets.shave === false &&
+        presets.bathroom === false &&
+        presets.quickDishwasher &&
+        presets.quickWash === false &&
+        presets.gatherAt !== -1 &&
+        presets.takeAt !== -1 &&
+        presets.gatherAt < presets.takeAt,
+      JSON.stringify(presets)
+    );
+    assertCheck(
+      "full clean shows shaving and the bathroom",
+      presets.fullShave && presets.fullBathroom && presets.fullWash && presets.fullFreshener && presets.oldTypo === false,
+      JSON.stringify(presets)
+    );
+    assertCheck(
+      "presets clear completed items",
+      presets.checked === 0 && presets.count.startsWith("0 of ") && presets.status.includes("Full clean"),
+      JSON.stringify(presets)
+    );
+    assertCheck("preset view stays on screen", presets.overflow <= 1, JSON.stringify(presets));
+    await evaluate(cdp, `window.scrollTo(0, 0)`);
+    await saveShot(cdp, "/tmp/cleaning-full-clean.png");
+
+    const allDone = await evaluate(cdp, `(() => {
+      let guard = 0;
+      while (document.querySelector("#tasks-root input[type=checkbox]") && guard < 80) {
+        document.querySelector("#tasks-root input[type=checkbox]").click();
+        guard += 1;
+      }
+      const count = document.getElementById("done-count").textContent;
+      const message = document.querySelector("[data-testid='all-done']");
+      const tasksLeft = document.querySelectorAll("#tasks-root input[type=checkbox]").length;
+      return {
+        count,
+        message: message ? message.textContent : "",
+        tasksLeft,
+        guard,
+        hideDone: document.getElementById("hide-done").checked
+      };
+    })()`);
+    const allDoneMatch = /^(\d+) of (\d+) done$/.exec(allDone.count || "");
+    assertCheck(
+      "hiding every completed task says all done",
+      allDone.hideDone &&
+        allDone.tasksLeft === 0 &&
+        allDone.message === "All done." &&
+        !!allDoneMatch &&
+        allDoneMatch[1] === allDoneMatch[2] &&
+        allDoneMatch[1] !== "0",
+      JSON.stringify(allDone)
+    );
+
+    const hotelLoaded = cdp.wait("Page.loadEventFired");
+    await cdp.send("Page.navigate", {
+      url: `http://127.0.0.1:${port}/examples/hotel-checkout-checklist/checklist.html`,
+    });
+    await hotelLoaded;
+    await sleep(100);
+    const hotel = await evaluate(cdp, `(() => {
+      const tab = document.getElementById("tab-roles");
+      tab.click();
+      return {
+        tabHidden: tab.hidden,
+        panelHidden: document.getElementById("panel-roles").hidden,
+        roles: [...document.querySelectorAll("#roles-root h3")].map((heading) => heading.textContent),
+        presets: document.getElementById("presets-root").childElementCount
+      };
+    })()`);
+    assertCheck(
+      "multi-role checklist keeps the Roles tab",
+      hotel.tabHidden === false && hotel.panelHidden === false && hotel.roles.length > 1 && hotel.presets === 0,
+      JSON.stringify(hotel)
+    );
 
     const overrideLoaded = cdp.wait("Page.loadEventFired");
     const overrideAnswers = encodeURIComponent(JSON.stringify({ 10: false }));

@@ -123,6 +123,10 @@ test("real examples build a safe travel page", () => {
   assert.equal(page.includes('id="show-checklist"'), true);
   assert.equal(page.includes("Show my checklist"), true);
   assert.equal(page.includes('id="done-count"'), true);
+  assert.equal(page.includes('id="hide-done"'), true);
+  assert.equal(page.includes(">Start fresh<"), true);
+  assert.equal(page.includes("Quick tidy"), false);
+  assert.equal(page.includes('id="tab-roles" hidden'), false);
   assert.equal(page.includes("Is this a business trip?"), true);
   assert.equal(pre.includes("Leave smoke and CO alarms on and plugged in."), true);
   assert.equal(pre.includes("Set a phone alarm to wake up"), true);
@@ -158,6 +162,24 @@ test("real examples build a safe travel page", () => {
   assert.equal(cleaningPage.includes("Does the litterbox need cleaning?"), true);
   assert.equal(cleaningPage.includes("Is the litterbox clean?"), false);
   assert.equal(cleaningPage.includes("Show my checklist"), true);
+  assert.equal(cleaningPage.includes(">Kitchen<"), true);
+  assert.equal(cleaningPage.includes(">Laundry<"), true);
+  assert.equal(cleaningPage.includes(">Downstairs Bathroom<"), true);
+  assert.equal(cleaningPage.includes("Quick tidy"), true);
+  assert.equal(cleaningPage.includes("Full clean"), true);
+  assert.equal(cleaningPage.includes('data-testid="preset-quick-tidy"'), true);
+  assert.equal(cleaningPage.includes('id="tab-roles" hidden'), true);
+  assert.equal(cleaningPage.includes("Plug in eucalyptus air freshener"), true);
+  assert.equal(cleaningPage.includes("Load small plates sideways in the bottom rack, facing you."), true);
+  assert.equal(cleaningPage.includes("eucalpyous"), false);
+  assert.equal(cleaningPage.includes("Plugin in"), false);
+  assert.equal(cleaningRules.includes("Section: Kitchen"), true);
+  assert.equal(cleaningRules.includes("Wash Face"), true);
+  assert.equal(cleaningRules.includes("12. Do you need to shave?"), true);
+  const hotelPage = fs.readFileSync(path.join(dest, "hotel-checkout-checklist", "checklist.html"), "utf8");
+  assert.equal(hotelPage.includes('id="tab-roles" hidden'), false);
+  assert.equal(hotelPage.includes('id="tab-roles"'), true);
+  assert.equal(hotelPage.includes("Quick tidy"), false);
   assert.equal(cleaningRules.includes("Does the litterbox need cleaning?"), true);
   assert.equal(cleaningRules.includes("Is the litterbox clean?"), false);
   const committedCleaning = fs.readFileSync(
