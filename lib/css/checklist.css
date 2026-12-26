@@ -1,6 +1,4 @@
 /*
- * Bootswatch (Bootstrap 3) sets html { font-size: 10px } so that 1rem is 10px.
- * Reset the root so checklist rem sizes are real text, not fine print.
  * 112.5% of the browser default (16px) is 18px, and it still follows a larger user default.
  */
 html {
