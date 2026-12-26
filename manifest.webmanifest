@@ -1,0 +1,19 @@
+{
+  "name": "Dynamic Release Checklist",
+  "short_name": "Checklists",
+  "description": "Answer a few questions and keep only the checklist items that apply.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "lang": "en-US",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

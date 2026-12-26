@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -7,29 +7,117 @@ import process from "node:process";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const port = 20000 + Math.floor(Math.random() * 10000);
 const debugPort = port + 1;
+const chromeWaitAttempts = 80;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitFor(url, attempts = 40) {
+function chromeBinary() {
+  const fromEnv = process.env.CHROME_PATH && process.env.CHROME_PATH.trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+  const candidates = [
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/local/bin/google-chrome",
+    "google-chrome",
+    "google-chrome-stable",
+    "chromium",
+    "chromium-browser",
+  ];
+  for (const candidate of candidates) {
+    if (!candidate.includes("/") || existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return "google-chrome";
+}
+
+async function waitFor(url, attempts = 40, child = null) {
   for (let i = 0; i < attempts; i += 1) {
+    if (child) {
+      if (child.spawnError) {
+        throw new Error(
+          `Chrome failed to start: ${child.spawnError.message}. stderr: ${child.stderrText.trim() || "none"}`
+        );
+      }
+      if (child.exitCode !== null) {
+        throw new Error(
+          `Chrome exited before the debug port opened (code ${child.exitCode}): ${child.stderrText.trim() || "no stderr"}`
+        );
+      }
+    }
     try {
       const response = await fetch(url);
       if (response.ok) {
         return;
       }
     } catch {
-      // Server is still starting.
+      // Server or Chrome is still starting.
     }
     await sleep(250);
   }
-  throw new Error(`Timed out waiting for ${url}`);
+  const stderr = child ? child.stderrText.trim() || "no stderr" : "";
+  throw new Error(stderr ? `Timed out waiting for ${url}. Chrome stderr: ${stderr}` : `Timed out waiting for ${url}`);
 }
 
 function start(command, args, extra = {}) {
   const child = spawn(command, args, { stdio: "ignore", ...extra });
   return child;
+}
+
+function startChrome(binary, args) {
+  const child = spawn(binary, args, { stdio: ["ignore", "ignore", "pipe"] });
+  child.stderrText = "";
+  child.spawnError = null;
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", (chunk) => {
+    child.stderrText += chunk;
+    if (child.stderrText.length > 8000) {
+      child.stderrText = child.stderrText.slice(-8000);
+    }
+  });
+  child.on("error", (error) => {
+    child.spawnError = error;
+  });
+  return child;
+}
+
+function chromeArgs(profile, portNumber) {
+  return [
+    "--headless=new",
+    "--disable-gpu",
+    "--no-sandbox",
+    "--disable-dev-shm-usage",
+    "--window-size=1280,900",
+    "--remote-debugging-address=127.0.0.1",
+    "--remote-debugging-port=" + portNumber,
+    "--user-data-dir=" + profile,
+    "about:blank",
+  ];
+}
+
+async function launchChrome() {
+  const binary = chromeBinary();
+  let lastError = null;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const profile = mkdtempSync(path.join(tmpdir(), "checklist-chrome-"));
+    const chrome = startChrome(binary, chromeArgs(profile, debugPort));
+    try {
+      await waitFor(`http://127.0.0.1:${debugPort}/json/version`, chromeWaitAttempts, chrome);
+      return chrome;
+    } catch (error) {
+      lastError = error;
+      chrome.kill("SIGKILL");
+      if (attempt === 2) {
+        break;
+      }
+      await sleep(500);
+    }
+  }
+  throw lastError;
 }
 
 class Cdp {
@@ -114,21 +202,12 @@ function assertCheck(name, value, details) {
 }
 
 async function main() {
-  const profile = mkdtempSync(path.join(tmpdir(), "checklist-chrome-"));
   const server = start("node", ["scripts/serve.js", String(port)], { cwd: root });
-  const chrome = start("google-chrome", [
-    "--headless=new",
-    "--disable-gpu",
-    "--no-sandbox",
-    "--window-size=1280,900",
-    "--remote-debugging-port=" + debugPort,
-    "--user-data-dir=" + profile,
-    "about:blank",
-  ]);
+  let chrome = null;
 
   try {
     await waitFor(`http://127.0.0.1:${port}/examples/travel-checklist/checklist.html`);
-    await waitFor(`http://127.0.0.1:${debugPort}/json/version`);
+    chrome = await launchChrome();
     const targets = await fetch(`http://127.0.0.1:${debugPort}/json/list`).then((response) =>
       response.json()
     );
@@ -907,7 +986,9 @@ async function main() {
 
     console.log("browser smoke passed");
   } finally {
-    chrome.kill("SIGKILL");
+    if (chrome) {
+      chrome.kill("SIGKILL");
+    }
     server.kill("SIGKILL");
   }
 }
