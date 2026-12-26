@@ -3,8 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="theme-color" content="#111111">
     <title>Dynamic Release Checklist</title>
     <meta name="description" content="Answer a few questions and keep only the checklist items that apply.">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="lib/css/base.css">
     <link rel="stylesheet" href="lib/css/checklist.css">
 </head>
@@ -36,11 +40,12 @@
         </ul>
         <h2>Run locally</h2>
         <ol>
-            <li>Install Node.js 18 or newer.</li>
+            <li>Install Node.js 26 or newer.</li>
             <li>From this folder, run <code>node scripts/build.js</code>.</li>
             <li>Run <code>node scripts/serve.js 8000</code>.</li>
             <li>Open <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a>.</li>
         </ol>
     </main>
+    <script src="lib/js/register-sw.js"></script>
 </body>
 </html>

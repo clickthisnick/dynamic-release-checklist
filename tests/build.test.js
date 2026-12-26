@@ -119,6 +119,8 @@ test("real examples build a safe travel page", () => {
   const preStart = page.indexOf('id="applicable-checklist-text"');
   const pre = page.slice(preStart, page.indexOf("</pre>", preStart));
   assert.equal(page.includes("<title>Travel checklist</title>"), true);
+  assert.equal(page.includes("Content-Security-Policy"), true);
+  assert.equal(page.includes("register-sw.js"), true);
   assert.equal(page.includes('id="safety-notice"'), true);
   assert.equal(page.includes('id="show-checklist"'), true);
   assert.equal(page.includes("Show my checklist"), true);

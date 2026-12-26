@@ -3,8 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="theme-color" content="#111111">
     <title>___TITLE___</title>
     <meta name="description" content="___TITLE___: answer the questions and follow only the applicable items.">
+    <link rel="manifest" href="../../manifest.webmanifest">
+    <link rel="icon" href="../../icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../lib/css/base.css">
     <link rel="stylesheet" href="../../lib/css/checklist.css">
     <link rel="alternate" type="text/plain" href="checklist.txt" title="Conditional checklist rules">
@@ -69,5 +73,6 @@
     </main>
     <script id="checklist-data" type="application/json">___DATA_JSON___</script>
     <script src="../../lib/js/checklist.js"></script>
+    <script src="../../lib/js/register-sw.js"></script>
 </body>
 </html>

@@ -74,7 +74,7 @@ The page shows only the applicable tasks, with short labels and Yes or No choice
 
 ## Run locally
 
-Node.js 18 or newer:
+Node.js 26 or newer:
 
 ```bash
 node scripts/build.js

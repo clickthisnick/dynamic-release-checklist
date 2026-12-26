@@ -3,8 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="theme-color" content="#111111">
     <title>Hotel checkout checklist</title>
     <meta name="description" content="Hotel checkout checklist: answer the questions and follow only the applicable items.">
+    <link rel="manifest" href="../../manifest.webmanifest">
+    <link rel="icon" href="../../icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../lib/css/base.css">
     <link rel="stylesheet" href="../../lib/css/checklist.css">
     <link rel="alternate" type="text/plain" href="checklist.txt" title="Conditional checklist rules">
@@ -92,5 +96,6 @@ Applicable items (8 of 12):
     </main>
     <script id="checklist-data" type="application/json">{"title":"Hotel checkout checklist","questions":[{"id":1,"text":"Do you need to turn in the key card"},{"id":2,"text":"Is the car far away?"}],"tasks":[{"questionsRequiredYes":[1],"questionsAnyYes":[],"role":"Mom","type":"Pre Checkout","task":"Get everyones keycard"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Dad","type":"Pre Checkout","task":"Check if any food is left in fridge"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Mom","type":"Pre Checkout","task":"Make sure nothing is left behind in the bathroom"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Sister","type":"Pre Checkout","task":"Check the closet to make sure nothing is left behind"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Brother","type":"Pre Checkout","task":"Look under the beds to make sure nothing is left behind"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Dad","type":"Checkout","task":"Carry suitcases downstairs"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Brother","type":"Checkout","task":"Help dad carry suitecases downstairs"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Brother","type":"Checkout","task":"Wait in lobby with suitcases"},{"questionsRequiredYes":[2],"questionsAnyYes":[],"role":"Dad","type":"Checkout","task":"Walk to car and bring to front of hotel"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Sister","type":"Checkout","task":"Do one final walkthrough of room to check for left items"},{"questionsRequiredYes":[1],"questionsAnyYes":[],"role":"Mom","type":"Checkout","task":"Give receptionist the keycards"},{"questionsRequiredYes":[1],"questionsAnyYes":[],"role":"Mom","type":"Checkout","task":"Check out of hotel/pay any fees"}]}</script>
     <script src="../../lib/js/checklist.js"></script>
+    <script src="../../lib/js/register-sw.js"></script>
 </body>
 </html>

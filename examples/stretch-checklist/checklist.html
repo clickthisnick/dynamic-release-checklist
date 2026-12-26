@@ -3,8 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="theme-color" content="#111111">
     <title>Stretch checklist</title>
     <meta name="description" content="Stretch checklist: answer the questions and follow only the applicable items.">
+    <link rel="manifest" href="../../manifest.webmanifest">
+    <link rel="icon" href="../../icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../lib/css/base.css">
     <link rel="stylesheet" href="../../lib/css/checklist.css">
     <link rel="alternate" type="text/plain" href="checklist.txt" title="Conditional checklist rules">
@@ -99,5 +103,6 @@ Applicable items (16 of 16):
     </main>
     <script id="checklist-data" type="application/json">{"title":"Stretch checklist","questions":[{"id":1,"text":"Test?"}],"tasks":[{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"Set timer for 60 seconds"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"2 leg down"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"standing quad leg to back stretch right"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"standing quad leg to back stretch left"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"Butterfly"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"30 Hand Crushes Each Hand"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"16 Right Hand 150lb Hand Squeeze"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"10 Left Hand 150lb Hand Squeeze"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"Back twist left"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"Back twist right"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"Butterfly one leg right straight"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"Butterfly one leg left straight"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"Cobra"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"2 leg down"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"25 push ups"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Nick","type":"Stretch","task":"25 squats"}]}</script>
     <script src="../../lib/js/checklist.js"></script>
+    <script src="../../lib/js/register-sw.js"></script>
 </body>
 </html>

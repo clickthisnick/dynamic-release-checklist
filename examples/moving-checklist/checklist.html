@@ -3,8 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="theme-color" content="#111111">
     <title>Moving checklist</title>
     <meta name="description" content="Moving checklist: answer the questions and follow only the applicable items.">
+    <link rel="manifest" href="../../manifest.webmanifest">
+    <link rel="icon" href="../../icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../lib/css/base.css">
     <link rel="stylesheet" href="../../lib/css/checklist.css">
     <link rel="alternate" type="text/plain" href="checklist.txt" title="Conditional checklist rules">
@@ -88,5 +92,6 @@ Applicable items (3 of 6):
     </main>
     <script id="checklist-data" type="application/json">{"title":"Moving checklist","questions":[{"id":1,"text":"Do you have lamps"},{"id":2,"text":"Do you have a metal bed frame"},{"id":3,"text":"Do you have furniture like a dresser or tv stand with removable pieces like shelves/screws"}],"tasks":[{"questionsRequiredYes":[1],"questionsAnyYes":[],"role":"Movee","type":"Moving Day","task":"Unscrew Lightbulbs and Pack. (Movers won\"t move with lightbulbs in)"},{"questionsRequiredYes":[2],"questionsAnyYes":[],"role":"Movee","type":"Moving Day","task":"Fold metal bed frame, leaving screws in frame"},{"questionsRequiredYes":[3],"questionsAnyYes":[],"role":"Movee","type":"Pre Move","task":"Put all removable screws/attachments/shelves etc from tv stands/shelves in a ziplock bag and label so they dont get lost"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Movee","type":"Pre Move","task":"Purchase boxes, around 38 medium for a 1 bedroom"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Movee","type":"Pre Move","task":"Purchase mattress cover"},{"questionsRequiredYes":[],"questionsAnyYes":[],"role":"Movee","type":"Pre Move","task":"Confirm move with both places"}]}</script>
     <script src="../../lib/js/checklist.js"></script>
+    <script src="../../lib/js/register-sw.js"></script>
 </body>
 </html>
